@@ -8,7 +8,7 @@ import {
   activityTargetLabel,
 } from "@/lib/activity";
 import { getActivityLogPage } from "@/lib/api";
-import { formatDateTime, toNextDayStart, toDayStart } from "@/lib/datetime";
+import { formatDateTime, toUtcDateRange } from "@/lib/datetime";
 import { getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { countActiveFilters } from "@/lib/form";
 import {
@@ -111,8 +111,6 @@ export default function ActivityLogList() {
   const offset = (currentPage - 1) * rowsPerPage;
   const request = JSON.stringify({
     ...filters,
-    since: toDayStart(filters.since),
-    until: toNextDayStart(filters.until),
     sort,
     order,
     limit: rowsPerPage,
@@ -157,7 +155,10 @@ export default function ActivityLogList() {
     async function fetchRows() {
       try {
         const query: ActivityLogListQuery = JSON.parse(request);
-        const result = await getActivityLogPage(query, controller.signal);
+        const result = await getActivityLogPage(
+          { ...query, ...toUtcDateRange(query) },
+          controller.signal,
+        );
         if (!controller.signal.aborted) {
           setOperations(result.operations);
           setListing({

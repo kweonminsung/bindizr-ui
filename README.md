@@ -7,8 +7,8 @@
     <a href="https://github.com/netbirdio/netbird/blob/main/LICENSE">
         <img src="https://img.shields.io/badge/license-Apache 2.0-blue" />
     </a>
-    <a href="https://github.com/kweonminsung/bindizr/releases/tag/v0.2.0">
-        <img src="https://img.shields.io/badge/Compatible-0.2.0-success" />
+    <a href="https://github.com/kweonminsung/bindizr/releases/tag/v0.2.1">
+        <img src="https://img.shields.io/badge/Compatible-0.2.1-success" />
     </a>
 </p>
 
@@ -91,10 +91,12 @@ Generate or import TSIG keys for dynamic updates and zone transfers. Existing ke
 
 Three logs, each under Logs in the sidebar. The activity log covers management operations and committed DNS changes. Filter it by operation, result, target, or date. DNS data edits also appear in the zone's version history. The access log shows management requests and nsupdates by actor, client IP, and result. The transfer log shows zone transfer attempts by secondary, client IP, zone, and result. Reading these logs requires `log:read`.
 
+Zone and log date filters include both selected UTC days. The latest supported end date is December 30, 9999, because the API uses the following midnight as its upper bound.
+
 ## Run with Docker
 
 ```bash
-docker run -d --name bindizr-ui -p 9000:9000 kweonminsung/bindizr-ui:0.2.0
+docker run -d --name bindizr-ui -p 9000:9000 kweonminsung/bindizr-ui:0.2.1
 ```
 
 Or with Docker Compose:
@@ -105,7 +107,7 @@ docker compose up -d
 
 Then open <http://localhost:9000>.
 
-Run Bindizr 0.2.0 separately. In the setup screen, enter its URL as reachable from the UI server, provide an API token if required, and test the connection. The token's role determines the available pages and actions; an optional UI admin account protects access to this UI instance.
+Run Bindizr 0.2.1 separately. In the setup screen, enter its URL as reachable from the UI server, provide an API token if required, and test the connection. The token's role determines the available pages and actions; an optional UI admin account protects access to this UI instance.
 
 A `v*` tag, or the Manual Release workflow, builds and pushes the amd64 and
 arm64 image; the Publish Image workflow pushes it under a tag you enter. To
@@ -121,7 +123,7 @@ Local frontend builds use `ui/package.json` unless `APP_VERSION` is set.
 
 ### Updating Bindizr UI
 
-Pair Bindizr UI 0.2.0 with Bindizr 0.2.0. Its log pages and filters use the 0.2.0 API. See the [Bindizr release notes](https://kweonminsung.github.io/bindizr/changelog/0.2.0/) for the Bindizr clean-install steps.
+Pair Bindizr UI 0.2.1 with Bindizr 0.2.1. See the [Bindizr release notes](https://kweonminsung.github.io/bindizr/changelog/0.2.1/) for the Bindizr clean-install steps.
 
 Keep the UI's `/app/database.db` when replacing its container to retain settings and credentials. Reuse the existing persistent mount or stop the old container and copy the database out before removing it. Update the UI's configured API token after creating credentials in the new Bindizr instance.
 

@@ -2,7 +2,7 @@ import { describeTransferType, TRANSFER_RESULT_LABELS } from "@/lib/transfer";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { getTransferLogPage } from "@/lib/api";
-import { formatDateTime, toNextDayStart, toDayStart } from "@/lib/datetime";
+import { formatDateTime, toUtcDateRange } from "@/lib/datetime";
 import { getErrorMessage } from "@/lib/errors";
 import { countActiveFilters } from "@/lib/form";
 import {
@@ -114,8 +114,8 @@ export default function TransferLogList() {
     client_ip: filters.client_ip,
     zone_name: filters.zone_name,
     result: toChoice<TransferResult>(TRANSFER_RESULTS, filters.result),
-    since: toDayStart(filters.since),
-    until: toNextDayStart(filters.until),
+    since: filters.since,
+    until: filters.until,
     sort,
     order,
     limit: rowsPerPage,
@@ -169,7 +169,10 @@ export default function TransferLogList() {
       setError(null);
       try {
         const query: TransferLogListQuery = JSON.parse(request);
-        const data = await getTransferLogPage(query);
+        const data = await getTransferLogPage({
+          ...query,
+          ...toUtcDateRange(query),
+        });
         if (active) {
           setListing({
             request,
