@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useBindizrToken } from "@/contexts/BindizrTokenContext";
 import { getZone, getZonesPage, deleteZone, getDnssecStatus } from "@/lib/api";
 import { clickableRowProps } from "@/lib/clickableRow";
-import { toNextDayStart, toDayStart } from "@/lib/datetime";
+import { toUtcDateRange } from "@/lib/datetime";
 import { getErrorMessage } from "@/lib/errors";
 import { useFocusName } from "@/lib/focusName";
 import {
@@ -148,8 +148,8 @@ export default function ZoneList({
       filters.dnssec_enabled === ""
         ? undefined
         : filters.dnssec_enabled === "true",
-    since: toDayStart(filters.since),
-    until: toNextDayStart(filters.until),
+    since: filters.since,
+    until: filters.until,
     sort,
     order,
     limit: zonesPerPage,
@@ -209,7 +209,7 @@ export default function ZoneList({
       setError(null);
       try {
         const query: ZoneListQuery = JSON.parse(request);
-        const data = await getZonesPage(query);
+        const data = await getZonesPage({ ...query, ...toUtcDateRange(query) });
         if (active) {
           setListing({
             request,

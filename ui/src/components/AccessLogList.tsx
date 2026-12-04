@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { getAccessLogPage } from "@/lib/api";
-import { formatDateTime, toNextDayStart, toDayStart } from "@/lib/datetime";
+import { formatDateTime, toUtcDateRange } from "@/lib/datetime";
 import { getErrorMessage } from "@/lib/errors";
 import { countActiveFilters } from "@/lib/form";
 import {
@@ -132,8 +132,8 @@ export default function AccessLogList() {
     result: toChoice<AccessResult>(ACCESS_RESULTS, filters.result),
     actor_name: filters.actor_name,
     client_ip: filters.client_ip,
-    since: toDayStart(filters.since),
-    until: toNextDayStart(filters.until),
+    since: filters.since,
+    until: filters.until,
     sort,
     order,
     limit: rowsPerPage,
@@ -176,7 +176,10 @@ export default function AccessLogList() {
       setError(null);
       try {
         const query: AccessLogListQuery = JSON.parse(request);
-        const data = await getAccessLogPage(query);
+        const data = await getAccessLogPage({
+          ...query,
+          ...toUtcDateRange(query),
+        });
         if (active) {
           setListing({
             request,
