@@ -26,7 +26,7 @@ import Badge from "./Badge";
 const SORT_OPTIONS = [
   { value: "name", label: "Name" },
   { value: "address", label: "Address" },
-  { value: "enabled", label: "State" },
+  { value: "enabled", label: "Enabled" },
   { value: "created_at", label: "Created" },
 ] as const;
 
@@ -181,7 +181,7 @@ export default function SecondaryList({ canManage }: SecondaryListProps) {
                 scope="col"
                 className={`hidden w-28 @min-[37rem]/list:table-cell ${TABLE_HEADER_CLASS}`}
               >
-                State
+                Enabled
               </th>
               <th
                 scope="col"

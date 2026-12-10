@@ -178,7 +178,7 @@ export interface RecordDiffValueResponse {
   priority?: number | null;
 }
 
-/** One RRset (owner name + type) whose records differ. */
+/** A name and type whose records differ. */
 export interface RecordDiffEntryResponse {
   change: RecordDiffChange;
   name: string;
@@ -489,7 +489,7 @@ export const ACTION_DESCRIPTIONS: { [A in Action]: string } = {
   "access:manage":
     "Manage roles, API tokens and TSIG keys; equivalent to admin, since its holder can grant itself anything.",
   "log:read":
-    "Read the activity, access and transfer logs, including changes to DNS data, credentials, roles, grants and secondaries.",
+    "Read the activity, access, sync and transfer logs, including changes to DNS data, credentials, roles, grants and secondaries.",
 };
 
 /** Actions on something no zone owns, so only an all-zones grant carries them. */
@@ -626,7 +626,7 @@ export interface ZoneVersionResponse {
   created_at: string;
 }
 
-/** Reconstructed from the zone's journal, so it has no id. */
+/** A record at the requested serial, without a database id. */
 export interface VersionRecordResponse {
   name: string;
   type: string;
@@ -859,6 +859,15 @@ export const SECONDARY_STATUSES = [
 
 export type SecondaryStatus = (typeof SECONDARY_STATUSES)[number];
 
+export const SECONDARY_STATUS_LABELS: { [Status in SecondaryStatus]: string } =
+  {
+    in_sync: "In sync",
+    lagging: "Lagging",
+    ahead: "Ahead",
+    reachable: "Reachable",
+    unreachable: "Unreachable",
+  };
+
 export interface SecondaryStatusResponse {
   address: string;
   status: SecondaryStatus;
@@ -1074,4 +1083,33 @@ export interface ZonePermissionsResponse extends PermittedActionsResponse {
 export interface PermissionsResponse {
   all_zones: PermittedActionsResponse;
   zones: ZonePermissionsResponse[];
+}
+
+export const SYNC_LOG_STATES = ["open", "closed"] as const;
+export type SyncLogState = (typeof SYNC_LOG_STATES)[number];
+
+export interface SyncLogListQuery extends PageQuery {
+  zone_name?: string;
+  secondary_name?: string;
+  state?: SyncLogState;
+  since?: string;
+  until?: string;
+}
+
+export interface SyncLog {
+  id: number;
+  zone_name: string;
+  secondary_name: string;
+  first_observed_at: string;
+  opened_at: string;
+  status: SecondaryStatus;
+  expected_serial: number;
+  visible_serial: number | null;
+  error: string | null;
+  notified_at: string | null;
+  notify_result: "pending" | "accepted" | "failed" | null;
+  notify_error: string | null;
+  closed_at: string | null;
+  close_reason: "recovered" | "withdrawn" | null;
+  recovered_serial: number | null;
 }

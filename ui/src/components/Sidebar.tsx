@@ -28,6 +28,7 @@ const DNSSEC_LINKS: NavLink[] = [
 const LOG_LINKS: NavLink[] = [
   { to: "/logs/activity", label: "Activity" },
   { to: "/logs/access", label: "Access" },
+  { to: "/logs/sync", label: "Sync Log" },
   { to: "/logs/transfer", label: "Transfer" },
 ];
 

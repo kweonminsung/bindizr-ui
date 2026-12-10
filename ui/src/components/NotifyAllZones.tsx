@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { notifyZones } from "@/lib/api";
+import { notify } from "@/lib/api";
 import { getErrorMessage } from "@/lib/errors";
 import { useToast } from "@/contexts/ToastContext";
 import Modal from "./Modal";
@@ -25,7 +25,7 @@ export default function NotifyAllZones({
   const handleNotify = async () => {
     setSending(true);
     try {
-      toast.success(await notifyZones(null, bumpSerial));
+      toast.success(await notify({ bump_serial: bumpSerial }));
       close();
     } catch (error) {
       const message = getErrorMessage(error, "Failed to send DNS NOTIFY");
