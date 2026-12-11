@@ -7,6 +7,7 @@ import { toCommaSeparatedList } from "@/lib/form";
 import { Action, ZoneResponse } from "@/lib/types";
 import { ModalContent } from "./Modal";
 import TabBar from "./TabBar";
+import Notice from "./Notice";
 import ZoneDnssecTab from "./ZoneDnssecTab";
 import ZoneForm from "./ZoneForm";
 import ZoneSyncTab from "./ZoneSyncTab";
@@ -63,6 +64,10 @@ export default function ZoneDetails({
   );
   const [parentNsDraft, setParentNsDraft] = useState<string | null>(null);
   const [savingParentNs, setSavingParentNs] = useState(false);
+  const [parentNsLoadError, setParentNsLoadError] = useState<string | null>(
+    null,
+  );
+  const [parentNsRefresh, setParentNsRefresh] = useState(0);
   const parentNsAddrs = parentNsDraft ?? savedParentNsAddrs?.join(", ") ?? "";
   const parentNameservers = toCommaSeparatedList(parentNsAddrs);
   const loadingParentNs = canReadDnssec && savedParentNsAddrs === null;
@@ -82,6 +87,7 @@ export default function ZoneDetails({
     setDnssecEnabled(false);
     setSavedParentNsAddrs(null);
     setParentNsDraft(null);
+    setParentNsLoadError(null);
     if (!canReadDnssec) {
       return;
     }
@@ -92,16 +98,18 @@ export default function ZoneDetails({
           setSavedParentNsAddrs(status.parent_ns_addrs ?? []);
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (active) {
-          setSavedParentNsAddrs([]);
+          setParentNsLoadError(
+            getErrorMessage(error, "Failed to load parent nameservers"),
+          );
         }
       });
 
     return () => {
       active = false;
     };
-  }, [zone.name, canReadDnssec]);
+  }, [zone.name, canReadDnssec, parentNsRefresh]);
 
   const saveParentNameservers = async () => {
     setSavingParentNs(true);
@@ -215,7 +223,9 @@ export default function ZoneDetails({
                 </div>
               </div>
             </div>
-            {(canManageDnssec || Boolean(savedParentNsAddrs?.length)) && (
+            {(canManageDnssec ||
+              Boolean(savedParentNsAddrs?.length) ||
+              parentNsLoadError) && (
               <div className="space-y-2 rounded-md border border-gray-200 p-2.5">
                 <p
                   id="zone_parent_ns_addrs_label"
@@ -223,6 +233,18 @@ export default function ZoneDetails({
                 >
                   Parent Nameservers
                 </p>
+                {parentNsLoadError && (
+                  <Notice tone="error">
+                    <p>{parentNsLoadError}</p>
+                    <button
+                      type="button"
+                      onClick={() => setParentNsRefresh((value) => value + 1)}
+                      className="btn-secondary mt-2"
+                    >
+                      Retry
+                    </button>
+                  </Notice>
+                )}
                 {canManageDnssec ? (
                   <>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
