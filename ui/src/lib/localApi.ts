@@ -1,3 +1,8 @@
+export interface AuthStatusResponse {
+  setupComplete: boolean;
+  isEnabled: boolean;
+}
+
 interface LocalApiHeaderOptions {
   auth?: boolean;
 }

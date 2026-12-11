@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { getLocalApiHeaders } from "@/lib/localApi";
+import { getLocalApiHeaders, type AuthStatusResponse } from "@/lib/localApi";
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -7,7 +7,7 @@ interface AuthContextType {
   login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
   setupComplete: boolean;
-  accountEnabled: boolean;
+  isEnabled: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -28,7 +28,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [setupComplete, setSetupComplete] = useState(false);
-  const [accountEnabled, setAccountEnabled] = useState(false);
+  const [isEnabled, setIsEnabled] = useState(false);
 
   useEffect(() => {
     checkAuthStatus();
@@ -38,11 +38,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       const statusResponse = await fetch("/api/auth/status");
       if (statusResponse.ok) {
-        const status = await statusResponse.json();
+        const status: AuthStatusResponse = await statusResponse.json();
         setSetupComplete(status.setupComplete);
-        setAccountEnabled(status.accountEnabled);
+        setIsEnabled(status.isEnabled);
 
-        if (status.setupComplete && status.accountEnabled) {
+        if (status.setupComplete && status.isEnabled) {
           const token = localStorage.getItem("auth_token");
           if (token) {
             const authResponse = await fetch("/api/auth/me", {
@@ -106,7 +106,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         login,
         logout,
         setupComplete,
-        accountEnabled,
+        isEnabled,
       }}
     >
       {children}

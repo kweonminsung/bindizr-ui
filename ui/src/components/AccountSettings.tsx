@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import Modal from "./Modal";
 import { useAuth } from "@/contexts/AuthContext";
-import { getLocalApiHeaders } from "@/lib/localApi";
+import { getLocalApiHeaders, type AuthStatusResponse } from "@/lib/localApi";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/contexts/ToastContext";
 
@@ -9,7 +9,7 @@ export default function AccountSettings() {
   const toast = useToast();
   const navigate = useNavigate();
 
-  const { accountEnabled, logout } = useAuth();
+  const { isEnabled, logout } = useAuth();
   const [isChangeAccountModalOpen, setChangeAccountModalOpen] = useState(false);
   const [isEnableAccountModalOpen, setEnableAccountModalOpen] = useState(false);
   const [username, setUsername] = useState("");
@@ -19,7 +19,7 @@ export default function AccountSettings() {
   const [newAccountPassword, setNewAccountPassword] = useState("");
   const [newAccountConfirmPassword, setNewAccountConfirmPassword] =
     useState("");
-  const [isAccountEnabled, setIsAccountEnabled] = useState(accountEnabled);
+  const [isAccountEnabled, setIsAccountEnabled] = useState(isEnabled);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
@@ -29,8 +29,8 @@ export default function AccountSettings() {
           headers: getLocalApiHeaders(),
         });
         if (res.ok) {
-          const data = await res.json();
-          setIsAccountEnabled(data.accountEnabled);
+          const data: AuthStatusResponse = await res.json();
+          setIsAccountEnabled(data.isEnabled);
         }
       } catch (error) {
         console.error("Failed to fetch account status:", error);

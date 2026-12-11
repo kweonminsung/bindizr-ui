@@ -19,8 +19,8 @@ type Credentials struct {
 }
 
 type AuthStatusResponse struct {
-	SetupComplete  bool `json:"setupComplete"`
-	AccountEnabled bool `json:"accountEnabled"`
+	SetupComplete bool `json:"setupComplete"`
+	IsEnabled     bool `json:"isEnabled"`
 }
 
 type UserResponse struct {
@@ -40,15 +40,15 @@ func AuthStatusHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accountEnabled, err := db.IsAccountEnabled()
+	isEnabled, err := db.IsAccountEnabled()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	response := AuthStatusResponse{
-		SetupComplete:  setupComplete,
-		AccountEnabled: accountEnabled,
+		SetupComplete: setupComplete,
+		IsEnabled:     isEnabled,
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -96,13 +96,13 @@ func AuthMeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accountEnabled, err := db.IsAccountEnabled()
+	isEnabled, err := db.IsAccountEnabled()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	if !accountEnabled {
+	if !isEnabled {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"status": "no_auth_required"})
 		return
@@ -175,13 +175,13 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 // requireAuth writes the error and returns false if an enabled account rejects the request.
 func requireAuth(w http.ResponseWriter, r *http.Request) bool {
-	accountEnabled, err := db.IsAccountEnabled()
+	isEnabled, err := db.IsAccountEnabled()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return false
 	}
 
-	if accountEnabled {
+	if isEnabled {
 		if _, authErr := authenticate(r); authErr != nil {
 			http.Error(w, authErr.message, authErr.status)
 			return false
