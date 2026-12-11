@@ -89,7 +89,7 @@ Generate or import TSIG keys for dynamic updates and zone transfers. Existing ke
 
 ## Logs
 
-The **Logs** menu groups activity, access, transfer, and synchronization records. Activity records management operations and committed changes. Access records requests and nsupdates, transfer records zone transfer attempts, and synchronization records open and closed secondary incidents. Reading the logs requires `log:read`.
+The **Logs** menu groups activity, access, transfer, and synchronization records. Activity records management operations and committed changes. Access records requests and nsupdates, transfer records zone transfer attempts, and synchronization records every scheduled SOA check, including healthy responses and incident recovery. Reading the logs requires `log:read`.
 
 <img src="public/screenshots/activity-log.png" alt="Activity log with operation, result, and date filters" width="1000" />
 
@@ -109,7 +109,7 @@ docker compose up -d
 
 Then open <http://localhost:9000>.
 
-The published UI image above pairs with Bindizr 0.2.1. Builds from this checkout require a Bindizr backend with the unified `POST /notify` and `GET /logs/sync` endpoints. In the setup screen, enter its URL as reachable from the UI server, provide an API token if required, and test the connection. The token's role determines the available pages and actions; an optional UI admin account protects access to this UI instance.
+The published UI image above pairs with Bindizr 0.2.1. Builds from this checkout require the Bindizr API with unified `POST /notify`, per-check `GET /logs/sync` responses, and parent nameserver settings on zones. In the setup screen, enter its URL as reachable from the UI server, provide an API token if required, and test the connection. The token's role determines the available pages and actions; an optional UI admin account protects access to this UI instance.
 
 A `v*` tag, or the Manual Release workflow, builds and pushes the amd64 and
 arm64 image; the Publish Image workflow pushes it under a tag you enter. To
