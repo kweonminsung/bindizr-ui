@@ -8,7 +8,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { toFilterChoice } from "@/lib/form";
 import {
   SECONDARY_STATUS_LABELS,
-  SYNC_LOG_STATES,
+  SECONDARY_STATUSES,
   type SyncLog,
 } from "@/lib/types";
 import {
@@ -38,9 +38,9 @@ export default function SyncLogList() {
   const secondary = params.get("secondary_name") ?? "";
   const since = params.get("since") ?? "";
   const until = params.get("until") ?? "";
-  const stateFilter = params.get("state")?.trim() ?? "";
-  const incidentState = toFilterChoice(SYNC_LOG_STATES, stateFilter);
-  const invalidState = incidentState ? "" : stateFilter;
+  const statusFilter = params.get("status")?.trim() ?? "";
+  const status = toFilterChoice(SECONDARY_STATUSES, statusFilter);
+  const invalidStatus = status ? "" : statusFilter;
   const page = getPageFromSearchParams(params);
   const pageSize = getPageSizeFromSearchParams(params);
   const [refresh, setRefresh] = useState(0);
@@ -49,8 +49,8 @@ export default function SyncLogList() {
     () => ({
       zone,
       secondary,
-      incidentState,
-      invalidState,
+      status,
+      invalidStatus,
       since,
       until,
       page,
@@ -60,8 +60,8 @@ export default function SyncLogList() {
     [
       zone,
       secondary,
-      incidentState,
-      invalidState,
+      status,
+      invalidStatus,
       since,
       until,
       page,
@@ -79,14 +79,14 @@ export default function SyncLogList() {
     const controller = new AbortController();
     async function fetchPage() {
       try {
-        if (request.invalidState) {
-          throw new Error("Choose Open or Closed to filter sync incidents.");
+        if (request.invalidStatus) {
+          throw new Error("Choose a valid SOA status.");
         }
         const data = await getSyncLogPage(
           {
             zone_name: request.zone,
             secondary_name: request.secondary,
-            state: request.incidentState,
+            status: request.status,
             ...toUtcDateRange(request),
             limit: request.pageSize,
             offset: (request.page - 1) * request.pageSize,
@@ -174,20 +174,20 @@ export default function SyncLogList() {
           />
         </label>
         <div>
-          <label htmlFor="sync-log-state">Incident state</label>
+          <label htmlFor="sync-log-status">SOA status</label>
           <select
-            id="sync-log-state"
+            id="sync-log-status"
             className={LIST_FIELD_CLASS}
-            value={incidentState ?? invalidState}
-            onChange={(event) => filter("state", event.target.value)}
+            value={status ?? invalidStatus}
+            onChange={(event) => filter("status", event.target.value)}
           >
-            {invalidState && (
-              <option value={invalidState}>{invalidState}</option>
+            {invalidStatus && (
+              <option value={invalidStatus}>{invalidStatus}</option>
             )}
             <option value="">All</option>
-            {SYNC_LOG_STATES.map((state) => (
-              <option key={state} value={state}>
-                {state.charAt(0).toUpperCase() + state.slice(1)}
+            {SECONDARY_STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {SECONDARY_STATUS_LABELS[value]}
               </option>
             ))}
           </select>
@@ -198,7 +198,7 @@ export default function SyncLogList() {
       ) : !current?.data ? (
         <p className="p-4">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="p-4">No matching incidents.</p>
+        <p className="p-4">No matching SOA checks.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -206,10 +206,10 @@ export default function SyncLogList() {
               <tr>
                 {[
                   "Zone / secondary",
-                  "Incident state",
-                  "Last SOA status",
+                  "Checked",
+                  "SOA status",
                   "Serial (expected / observed)",
-                  "Incident timeline",
+                  "Incident",
                   "NOTIFY",
                 ].map((h) => (
                   <th className={TABLE_HEADER_CLASS} key={h}>
@@ -226,11 +226,9 @@ export default function SyncLogList() {
                       {row.zone_name}
                       <br />
                       {row.secondary_name}
+                      <div className="text-xs opacity-70">{row.address}</div>
                     </td>
-                    <td className={TABLE_CELL_CLASS}>
-                      {row.closed_at === null ? "Open" : "Closed"}
-                      {row.close_reason && ` · ${row.close_reason}`}
-                    </td>
+                    <td className={TABLE_CELL_CLASS}>{time(row.checked_at)}</td>
                     <td className={TABLE_CELL_CLASS}>
                       {SECONDARY_STATUS_LABELS[row.status]}
                       {row.error && <div>{row.error}</div>}
@@ -239,11 +237,25 @@ export default function SyncLogList() {
                       {row.expected_serial} / {row.visible_serial ?? "—"}
                     </td>
                     <td className={TABLE_CELL_CLASS}>
-                      <div>First seen {time(row.first_observed_at)}</div>
-                      <div>Opened {time(row.opened_at)}</div>
-                      <div>Closed {time(row.closed_at)}</div>
-                      {row.recovered_serial !== null && (
-                        <div>Recovered at serial {row.recovered_serial}</div>
+                      {row.incident_id === null ? (
+                        "—"
+                      ) : (
+                        <>
+                          <div>
+                            {row.closed_at === null ? "Open" : "Closed"}
+                            {row.close_reason && ` · ${row.close_reason}`}
+                          </div>
+                          <div>First seen {time(row.first_observed_at)}</div>
+                          <div>Opened {time(row.opened_at)}</div>
+                          {row.closed_at && (
+                            <div>Closed {time(row.closed_at)}</div>
+                          )}
+                          {row.recovered_serial !== null && (
+                            <div>
+                              Recovered at serial {row.recovered_serial}
+                            </div>
+                          )}
+                        </>
                       )}
                     </td>
                     <td className={TABLE_CELL_CLASS}>
@@ -253,7 +265,8 @@ export default function SyncLogList() {
                         </div>
                       )}
                       {row.notify_error && <div>{row.notify_error}</div>}
-                      {row.closed_at === null &&
+                      {row.active &&
+                        row.incident_id !== null &&
                         row.status === "lagging" &&
                         allows("zone:update", row.zone_name) && (
                           <button

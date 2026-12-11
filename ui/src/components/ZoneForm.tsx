@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { createZone, importZone, updateZone } from "@/lib/api";
 import { getErrorMessage } from "@/lib/errors";
-import { toOptionalNumber, toRequiredNumber } from "@/lib/form";
+import {
+  toCommaSeparatedList,
+  toOptionalNumber,
+  toRequiredNumber,
+} from "@/lib/form";
 import { MAX_TTL, ZoneResponse, CreateZoneRequest } from "@/lib/types";
 import { useBindizrToken } from "@/contexts/BindizrTokenContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -55,6 +59,8 @@ export default function ZoneForm({ zone, onSuccess, onCancel }: ZoneFormProps) {
   const [formData, setFormData] = useState<ZoneFormData>(defaultFormData);
   const [zoneFileContent, setZoneFileContent] = useState("");
   const [apexNs, setApexNs] = useState(true);
+  const [parentNsAddrs, setParentNsAddrs] = useState("");
+  const canSetParentNs = zone === null && allows("dnssec:manage");
 
   useEffect(() => {
     if (zone) {
@@ -115,7 +121,13 @@ export default function ZoneForm({ zone, onSuccess, onCancel }: ZoneFormProps) {
         });
       } else {
         // Create only: the update payload has no such field.
-        savedZone = await createZone({ ...payload, apex_ns: apexNs });
+        const nameservers = toCommaSeparatedList(parentNsAddrs);
+        savedZone = await createZone({
+          ...payload,
+          apex_ns: apexNs,
+          parent_ns_addrs:
+            canSetParentNs && nameservers.length > 0 ? nameservers : undefined,
+        });
 
         const content = canImportFile ? zoneFileContent.trim() : "";
         if (content) {
@@ -177,6 +189,27 @@ export default function ZoneForm({ zone, onSuccess, onCancel }: ZoneFormProps) {
               </p>
             )}
           </div>
+          {canSetParentNs && (
+            <div>
+              <label
+                htmlFor="create_zone_parent_ns_addrs"
+                className="block text-sm font-medium text-gray-600 mb-1"
+              >
+                Parent Nameservers
+              </label>
+              <input
+                id="create_zone_parent_ns_addrs"
+                type="text"
+                value={parentNsAddrs}
+                onChange={(event) => setParentNsAddrs(event.target.value)}
+                placeholder="a.gtld-servers.net, b.gtld-servers.net"
+                className="w-full"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Comma-separated host[:port] entries for DNSSEC DS checks.
+              </p>
+            </div>
+          )}
           <div>
             <label
               htmlFor="rname"

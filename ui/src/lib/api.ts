@@ -401,7 +401,6 @@ export async function getActivityLogPage(
   signal?: AbortSignal,
 ): Promise<ListResult<ActivityLog> & { operations: string[] }> {
   const params = pageParams({ ...queryParams, limit: queryParams.limit ?? 10 });
-  appendQueryParam(params, "entity", queryParams.entity?.trim());
   appendQueryParam(params, "operation", queryParams.operation?.trim());
   appendQueryParam(params, "result", queryParams.result);
   appendQueryParam(params, "name", queryParams.name?.trim());
@@ -957,7 +956,7 @@ export async function deleteDnssecPolicy(name: string): Promise<string> {
   return (await response.json()).message as string;
 }
 
-/** Read the sync incidents visible to the caller, newest first. */
+/** Read the SOA checks visible to the caller, newest first. */
 export async function getSyncLogPage(
   query: SyncLogListQuery = {},
   signal?: AbortSignal,
@@ -965,7 +964,7 @@ export async function getSyncLogPage(
   const params = pageParams({ ...query, limit: query.limit ?? 10 });
   appendQueryParam(params, "zone_name", query.zone_name?.trim());
   appendQueryParam(params, "secondary_name", query.secondary_name?.trim());
-  appendQueryParam(params, "state", query.state);
+  appendQueryParam(params, "status", query.status);
   appendQueryParam(params, "since", query.since);
   appendQueryParam(params, "until", query.until);
   const response = await apiFetch(

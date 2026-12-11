@@ -2,15 +2,13 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   ACTIVITY_RESULT_LABELS,
-  activityEntityLabel,
-  activityOperationEntity,
   activityOperationLabel,
   activityTargetLabel,
 } from "@/lib/activity";
 import { getActivityLogPage } from "@/lib/api";
 import { formatDateTime, toUtcDateRange } from "@/lib/datetime";
 import { getErrorMessage, getErrorStatus } from "@/lib/errors";
-import { countActiveFilters } from "@/lib/form";
+import { countActiveFilters, toFilterChoice } from "@/lib/form";
 import {
   getOrderFromSearchParams,
   getPageFromSearchParams,
@@ -45,7 +43,6 @@ import Badge from "./Badge";
 import SortControl from "./SortControl";
 
 const DEFAULT_FILTERS = {
-  entity: "",
   operation: "",
   result: "",
   name: "",
@@ -111,6 +108,7 @@ export default function ActivityLogList() {
   const offset = (currentPage - 1) * rowsPerPage;
   const request = JSON.stringify({
     ...filters,
+    result: toFilterChoice(ACTIVITY_RESULTS, filters.result),
     sort,
     order,
     limit: rowsPerPage,
@@ -187,14 +185,6 @@ export default function ActivityLogList() {
     return () => controller.abort();
   }, [request]);
 
-  const entities = new Set(operations?.map(activityOperationEntity));
-  const entityOptions = [
-    ANY_OPTION,
-    ...Array.from(entities, (entity) => ({
-      value: entity,
-      label: activityEntityLabel(entity),
-    })),
-  ];
   const operationOptions = [
     ANY_OPTION,
     ...(operations ?? []).map((operation) => ({
@@ -209,39 +199,21 @@ export default function ActivityLogList() {
         filters={
           <>
             {operations ? (
-              <>
-                <FilterSelect
-                  id="filter_activity_entity"
-                  label="Operation group"
-                  value={filters.entity}
-                  onChange={(value) => handleFilterChange("entity", value)}
-                  options={entityOptions}
-                />
-                <FilterSelect
-                  id="filter_activity_operation"
-                  label="Operation"
-                  value={filters.operation}
-                  onChange={(value) => handleFilterChange("operation", value)}
-                  options={operationOptions}
-                />
-              </>
+              <FilterSelect
+                id="filter_activity_operation"
+                label="Operation"
+                value={filters.operation}
+                onChange={(value) => handleFilterChange("operation", value)}
+                options={operationOptions}
+              />
             ) : (
-              <>
-                <FilterField
-                  id="filter_activity_entity"
-                  label="Operation group"
-                  value={filters.entity}
-                  onChange={(value) => handleFilterChange("entity", value)}
-                  placeholder="zone"
-                />
-                <FilterField
-                  id="filter_activity_operation"
-                  label="Operation"
-                  value={filters.operation}
-                  onChange={(value) => handleFilterChange("operation", value)}
-                  placeholder="zone.create"
-                />
-              </>
+              <FilterField
+                id="filter_activity_operation"
+                label="Operation"
+                value={filters.operation}
+                onChange={(value) => handleFilterChange("operation", value)}
+                placeholder="zone.create"
+              />
             )}
             <FilterSelect
               id="filter_activity_result"

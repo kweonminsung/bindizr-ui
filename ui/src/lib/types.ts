@@ -43,6 +43,8 @@ export interface CreateZoneRequest {
   description?: string | null;
   /** Create only: add apex NS naming MNAME (default true); otherwise start disabled. */
   apex_ns?: boolean;
+  /** Parent authoritative nameservers for DS checks. */
+  parent_ns_addrs?: string[];
 }
 
 /** An omitted field keeps its value; a different `name` renames the zone. */
@@ -483,7 +485,7 @@ export const ACTION_DESCRIPTIONS: { [A in Action]: string } = {
   "dnssec:read":
     "Read DNSSEC status and check the parent DS; in all zones, also read signing policies.",
   "dnssec:manage":
-    "Enable, disable and re-sign, manage keys and rollovers; in all zones, also change signing policies.",
+    "Set parent nameservers, enable, disable and re-sign, and manage keys and rollovers. A grant in all zones also permits changing signing policies.",
   "secondary:read": "List and read secondaries.",
   "secondary:manage": "Register, change, check and remove secondaries.",
   "access:manage":
@@ -694,8 +696,6 @@ export interface DnssecPolicyResponse {
   key_layout: DnssecKeyLayout;
   signature_validity_days: number;
   signature_refresh_days: number;
-  /** 0 disables scheduled ZSK rollovers. */
-  zsk_lifetime_days: number;
   created_at: string;
 }
 
@@ -703,7 +703,6 @@ export interface DnssecPolicyResponse {
 export interface DnssecPolicyTiming {
   signature_validity_days?: number | null;
   signature_refresh_days?: number | null;
-  zsk_lifetime_days?: number | null;
 }
 
 /** Algorithm, denial and key layout are fixed once the policy exists. */
@@ -804,18 +803,13 @@ export interface DnssecStatusResponse {
 }
 
 export interface EnableDnssecRequest {
-  /** Name of the policy to sign under; defaults to `default`. */
   policy_name?: string | null;
-  /** Comma-separated `host[:port]` asked for the zone's DS by every later
-   * check. Required: Bindizr does not discover the parent. */
-  parent_ns_addrs: string[];
 }
 
-/** An omitted field keeps its value; `parent_ns_addrs` must name at least one server. */
+/** Move a signed zone to a different policy. */
 export interface UpdateDnssecSettingsRequest {
-  /** Must match the key layout; denial may change, and a new algorithm starts a rollover. */
-  policy_name?: string | null;
-  parent_ns_addrs?: string[] | null;
+  /** Must match the key layout. A new algorithm starts a rollover. */
+  policy_name: string;
 }
 
 /** Which key to roll: required for split-key zones, omitted for CSK zones. */
@@ -914,9 +908,8 @@ export const ACTIVITY_LOG_SORT_FIELDS = [
 export type ActivityLogSortField = (typeof ACTIVITY_LOG_SORT_FIELDS)[number];
 
 export interface ActivityLogListQuery extends PageQuery {
-  entity?: string;
   operation?: string;
-  result?: string;
+  result?: ActivityResult;
   name?: string;
   zone_name?: string;
   record_name?: string;
@@ -1085,13 +1078,10 @@ export interface PermissionsResponse {
   zones: ZonePermissionsResponse[];
 }
 
-export const SYNC_LOG_STATES = ["open", "closed"] as const;
-export type SyncLogState = (typeof SYNC_LOG_STATES)[number];
-
 export interface SyncLogListQuery extends PageQuery {
   zone_name?: string;
   secondary_name?: string;
-  state?: SyncLogState;
+  status?: SecondaryStatus;
   since?: string;
   until?: string;
 }
@@ -1100,8 +1090,12 @@ export interface SyncLog {
   id: number;
   zone_name: string;
   secondary_name: string;
-  first_observed_at: string;
-  opened_at: string;
+  address: string;
+  checked_at: string;
+  active: boolean;
+  incident_id: number | null;
+  first_observed_at: string | null;
+  opened_at: string | null;
   status: SecondaryStatus;
   expected_serial: number;
   visible_serial: number | null;

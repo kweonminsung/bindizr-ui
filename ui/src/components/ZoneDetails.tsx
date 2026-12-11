@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useBindizrToken } from "@/contexts/BindizrTokenContext";
-import { getDnssecStatus } from "@/lib/api";
+import { useToast } from "@/contexts/ToastContext";
+import { getDnssecStatus, updateZone } from "@/lib/api";
+import { getErrorMessage } from "@/lib/errors";
+import { toCommaSeparatedList } from "@/lib/form";
 import { Action, ZoneResponse } from "@/lib/types";
 import { ModalContent } from "./Modal";
 import TabBar from "./TabBar";
@@ -43,6 +46,7 @@ export default function ZoneDetails({
   onDnssecChanged,
 }: ZoneDetailsProps) {
   const { allows } = useBindizrToken();
+  const toast = useToast();
   const tabs = TABS.filter((tab) => {
     const actions = TAB_ACTIONS[tab.id];
     return !actions || actions.some((action) => allows(action, zone.name));
@@ -53,6 +57,15 @@ export default function ZoneDetails({
   const [isEditing, setIsEditing] = useState(false);
   const [dnssecEnabled, setDnssecEnabled] = useState(false);
   const canReadDnssec = allows("dnssec:read", zone.name);
+  const canManageDnssec = allows("dnssec:manage", zone.name);
+  const [savedParentNsAddrs, setSavedParentNsAddrs] = useState<string[] | null>(
+    null,
+  );
+  const [parentNsDraft, setParentNsDraft] = useState<string | null>(null);
+  const [savingParentNs, setSavingParentNs] = useState(false);
+  const parentNsAddrs = parentNsDraft ?? savedParentNsAddrs?.join(", ") ?? "";
+  const parentNameservers = toCommaSeparatedList(parentNsAddrs);
+  const loadingParentNs = canReadDnssec && savedParentNsAddrs === null;
 
   // Stable identity: the DNSSEC tab keys an effect on this callback.
   const updateDnssecEnabled = useCallback(
@@ -67,6 +80,8 @@ export default function ZoneDetails({
     let active = true;
 
     setDnssecEnabled(false);
+    setSavedParentNsAddrs(null);
+    setParentNsDraft(null);
     if (!canReadDnssec) {
       return;
     }
@@ -74,15 +89,33 @@ export default function ZoneDetails({
       .then((status) => {
         if (active) {
           setDnssecEnabled(status.enabled);
+          setSavedParentNsAddrs(status.parent_ns_addrs ?? []);
         }
       })
-      // The badge is decorative; the DNSSEC tab surfaces errors.
-      .catch(() => {});
+      .catch(() => {
+        if (active) {
+          setSavedParentNsAddrs([]);
+        }
+      });
 
     return () => {
       active = false;
     };
   }, [zone.name, canReadDnssec]);
+
+  const saveParentNameservers = async () => {
+    setSavingParentNs(true);
+    try {
+      await updateZone(zone.name, { parent_ns_addrs: parentNameservers });
+      setSavedParentNsAddrs(parentNameservers);
+      setParentNsDraft(null);
+      toast.success("Parent nameservers saved.");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to save parent nameservers"));
+    } finally {
+      setSavingParentNs(false);
+    }
+  };
 
   const handleTabChange = (tab: TabId) => {
     setIsEditing(false);
@@ -182,6 +215,57 @@ export default function ZoneDetails({
                 </div>
               </div>
             </div>
+            {(canManageDnssec || Boolean(savedParentNsAddrs?.length)) && (
+              <div className="space-y-2 rounded-md border border-gray-200 p-2.5">
+                <p
+                  id="zone_parent_ns_addrs_label"
+                  className="block text-sm font-medium text-gray-600"
+                >
+                  Parent Nameservers
+                </p>
+                {canManageDnssec ? (
+                  <>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <input
+                        id="zone_parent_ns_addrs"
+                        aria-labelledby="zone_parent_ns_addrs_label"
+                        type="text"
+                        value={parentNsAddrs}
+                        onChange={(event) =>
+                          setParentNsDraft(event.target.value)
+                        }
+                        placeholder="a.gtld-servers.net, b.gtld-servers.net"
+                        disabled={loadingParentNs || savingParentNs}
+                        className="min-w-0 flex-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={saveParentNameservers}
+                        disabled={
+                          loadingParentNs ||
+                          savingParentNs ||
+                          parentNameservers.length === 0 ||
+                          parentNameservers.join(",") ===
+                            savedParentNsAddrs?.join(",")
+                        }
+                        className="btn-secondary whitespace-nowrap"
+                      >
+                        {savingParentNs
+                          ? "Saving..."
+                          : "Save Parent Nameservers"}
+                      </button>
+                    </div>
+                    <p className="text-sm text-gray-500">
+                      Comma-separated host[:port] entries for DNSSEC DS checks.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm text-gray-900 wrap-anywhere">
+                    {savedParentNsAddrs?.join(", ")}
+                  </p>
+                )}
+              </div>
+            )}
             {allows("zone:update", zone.name) && (
               <div className="flex justify-end">
                 <button
@@ -208,7 +292,7 @@ export default function ZoneDetails({
           <ZoneDnssecTab
             zone={zone}
             onEnabledChanged={updateDnssecEnabled}
-            canManage={allows("dnssec:manage", zone.name)}
+            canManage={canManageDnssec}
           />
         )}
 

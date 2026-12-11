@@ -12,7 +12,6 @@ const current: DnssecPolicyResponse = {
   key_layout: "csk",
   signature_validity_days: 14,
   signature_refresh_days: 3,
-  zsk_lifetime_days: 0,
   created_at: "2026-10-26T00:00:00Z",
 };
 

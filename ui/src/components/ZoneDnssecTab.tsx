@@ -29,19 +29,6 @@ import {
 import Notice from "./Notice";
 import { useToast } from "@/contexts/ToastContext";
 
-/** The comma-separated text of a parent nameserver list, as the field shows it. */
-function joinParentNsAddrs(addrs: string[] | null | undefined): string {
-  return (addrs ?? []).join(", ");
-}
-
-/** The entries typed into the field; the API trims and validates each. */
-function splitParentNsAddrs(text: string): string[] {
-  return text
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-}
-
 interface ZoneDnssecTabProps {
   zone: ZoneResponse;
   /** Keeps the badge next to the zone name in sync. */
@@ -60,7 +47,6 @@ type PendingAction =
   | "withdraw"
   | "cancel-withdrawal"
   | "check-ds"
-  | "parent-ns"
   | "sign"
   | "disable";
 
@@ -119,7 +105,6 @@ export default function ZoneDnssecTab({
   const [skipDsCheckOnDisable, setSkipDsCheckOnDisable] = useState(false);
   const [skipDsCheckOnAdvance, setSkipDsCheckOnAdvance] = useState(false);
   const [skipHolddown, setSkipHolddown] = useState(false);
-  const [parentNsAddrs, setParentNsAddrs] = useState("");
   // Separate from status so a refresh keeps the last check.
   const [delegation, setDelegation] = useState<DnssecDelegationResponse | null>(
     null,
@@ -142,7 +127,6 @@ export default function ZoneDnssecTab({
           setStatus(data);
           setPolicies(policyList);
           setTargetPolicy("");
-          setParentNsAddrs(joinParentNsAddrs(data.parent_ns_addrs));
           setDelegation(null);
         }
       } catch (fetchError) {
@@ -204,10 +188,8 @@ export default function ZoneDnssecTab({
       async () => {
         const data = await enableDnssec(zone.name, {
           policy_name: policyName.trim() || DEFAULT_DNSSEC_POLICY_NAME,
-          parent_ns_addrs: splitParentNsAddrs(parentNsAddrs),
         });
         setStatus(data);
-        setParentNsAddrs(joinParentNsAddrs(data.parent_ns_addrs));
         toast.success("DNSSEC enabled. Register the DS records at the parent.");
       },
       "Failed to enable DNSSEC",
@@ -293,24 +275,6 @@ export default function ZoneDnssecTab({
       "Failed to check the parent's DS",
     );
 
-  const handleSetParentNsAddrs = () =>
-    runAction(
-      "parent-ns",
-      async () => {
-        const data = await updateDnssecSettings(zone.name, {
-          parent_ns_addrs: splitParentNsAddrs(parentNsAddrs),
-        });
-        setStatus(data);
-        setParentNsAddrs(joinParentNsAddrs(data.parent_ns_addrs));
-        // Checked against the old servers.
-        setDelegation(null);
-        toast.success(
-          `Parent nameservers set to ${joinParentNsAddrs(data.parent_ns_addrs)}.`,
-        );
-      },
-      "Failed to set the parent nameservers",
-    );
-
   const refreshStatus = async () => {
     try {
       setStatus(await getDnssecStatus(zone.name));
@@ -393,10 +357,6 @@ export default function ZoneDnssecTab({
     </Link>
   );
 
-  const parentNsUnchanged =
-    splitParentNsAddrs(parentNsAddrs).join(",") ===
-    (status.parent_ns_addrs ?? []).join(",");
-
   if (!status.enabled && !canManage) {
     return (
       <div className="space-y-1">
@@ -469,32 +429,17 @@ export default function ZoneDnssecTab({
           </p>
         </div>
 
-        <div>
-          <label
-            htmlFor="dnssec_parent_ns_addrs"
-            className="block text-sm font-medium text-gray-600 mb-1"
-          >
-            Parent Nameservers
-          </label>
-          <input
-            type="text"
-            id="dnssec_parent_ns_addrs"
-            value={parentNsAddrs}
-            onChange={(e) => setParentNsAddrs(e.target.value)}
-            placeholder="a.gtld-servers.net, b.gtld-servers.net"
-            className="w-full"
-          />
-          <p className="text-sm text-gray-500 mt-1">
-            Required. Comma-separated host[:port] asked for this zone's DS by
-            every later check; Bindizr does not discover the parent.
+        {!status.parent_ns_addrs?.length && (
+          <p className="text-sm text-gray-500">
+            Save the parent nameservers on the Zone tab before enabling DNSSEC.
           </p>
-        </div>
+        )}
 
         <div className="flex justify-end">
           <button
             type="button"
             onClick={handleEnable}
-            disabled={busy || parentNsAddrs.trim() === ""}
+            disabled={busy || !status.parent_ns_addrs?.length}
             className="btn-primary"
           >
             {pending === "enable" ? "Enabling..." : "Enable DNSSEC"}
@@ -679,44 +624,6 @@ export default function ZoneDnssecTab({
               {formatDateTime(delegation.checked_at)}
             </span>
           </div>
-        )}
-      </div>
-
-      <div className="space-y-3">
-        <h3 className="text-lg font-semibold text-gray-700 border-b border-gray-200 pb-2">
-          Parent Nameservers
-        </h3>
-        {canManage ? (
-          <>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-              <input
-                type="text"
-                value={parentNsAddrs}
-                onChange={(e) => setParentNsAddrs(e.target.value)}
-                placeholder="ns1.parent.example, ns2.parent.example:5353"
-                aria-label="Parent nameservers"
-                className="min-w-0 flex-1"
-              />
-              <button
-                type="button"
-                onClick={handleSetParentNsAddrs}
-                disabled={
-                  busy || parentNsUnchanged || parentNsAddrs.trim() === ""
-                }
-                className="btn-primary whitespace-nowrap"
-              >
-                {pending === "parent-ns" ? "Saving..." : "Save"}
-              </button>
-            </div>
-            <p className="text-sm text-gray-500">
-              Required. Comma-separated host[:port] asked for the zone&apos;s DS
-              by every later check; Bindizr does not discover the parent.
-            </p>
-          </>
-        ) : (
-          <p className="text-sm text-gray-900 wrap-anywhere">
-            {(status.parent_ns_addrs ?? []).join(", ") || "-"}
-          </p>
         )}
       </div>
 

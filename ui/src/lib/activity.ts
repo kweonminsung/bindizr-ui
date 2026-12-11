@@ -23,11 +23,7 @@ function describeWords(value: string): string {
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
-export function activityOperationEntity(operation: string): string {
-  return operation.split(".")[0];
-}
-
-export function activityEntityLabel(entity: string): string {
+function activityEntityLabel(entity: string): string {
   return ENTITY_LABELS[entity] ?? describeWords(entity);
 }
 

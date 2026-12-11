@@ -56,3 +56,10 @@ export const toOptionalNumber = (value: string, fieldName = "Value") => {
 
   return parseFiniteNumber(trimmed, fieldName);
 };
+
+export function toCommaSeparatedList(value: string): string[] {
+  return value
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
