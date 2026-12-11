@@ -132,6 +132,17 @@ export default function SyncLogList() {
   }
 
   const current = result?.request === request ? result : undefined;
+  useEffect(() => {
+    if (!current?.data) return;
+    const lastPage = Math.max(
+      1,
+      Math.ceil(current.data.pagination.total / pageSize),
+    );
+    if (page > lastPage) {
+      setParams(updatePageSearchParam(params, lastPage), { replace: true });
+    }
+  }, [current, page, pageSize, params, setParams]);
+
   const rows = current?.data?.items ?? [];
   return (
     <ListCard>
