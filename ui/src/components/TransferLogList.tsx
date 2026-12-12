@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { getTransferLogPage } from "@/lib/api";
 import { formatDateTime, toUtcDateRange } from "@/lib/datetime";
 import { getErrorMessage } from "@/lib/errors";
-import { countActiveFilters } from "@/lib/form";
+import { countActiveFilters, toFilterChoice } from "@/lib/form";
 import {
   getOrderFromSearchParams,
   getPageFromSearchParams,
@@ -81,12 +81,6 @@ const DEFAULT_SORT: TransferLogSortField = "created_at";
 /** Newest first is the log's natural order, whatever the field. */
 const DEFAULT_ORDER: SortOrder = "desc";
 
-/** A select's value as the query takes it: one of `values`, or none. */
-const toChoice = <T extends string>(
-  values: readonly T[],
-  value: string,
-): T | undefined => (values.includes(value as T) ? (value as T) : undefined);
-
 export default function TransferLogList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [listing, setListing] = useState<{
@@ -113,7 +107,7 @@ export default function TransferLogList() {
     secondary_name: secondaryName.trim() || undefined,
     client_ip: filters.client_ip,
     zone_name: filters.zone_name,
-    result: toChoice<TransferResult>(TRANSFER_RESULTS, filters.result),
+    result: toFilterChoice(TRANSFER_RESULTS, filters.result),
     since: filters.since,
     until: filters.until,
     sort,

@@ -24,11 +24,6 @@ const TIMING_FIELDS = [
     label: "Signature Refresh (days)",
     hint: "Re-sign with this many days left; must be below the validity.",
   },
-  {
-    key: "zsk_lifetime_days",
-    label: "ZSK Lifetime (days)",
-    hint: "0 disables scheduled ZSK rollovers.",
-  },
 ] as const;
 
 type TimingKey = (typeof TIMING_FIELDS)[number]["key"];
@@ -65,10 +60,6 @@ export default function DnssecPolicyDetails({
         signature_refresh_days: toOptionalNumber(
           timing.signature_refresh_days,
           "Signature refresh",
-        ),
-        zsk_lifetime_days: toOptionalNumber(
-          timing.zsk_lifetime_days,
-          "ZSK lifetime",
         ),
       });
       onUpdated(updated);

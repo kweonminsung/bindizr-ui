@@ -31,12 +31,6 @@ const TIMING_FIELDS = [
     placeholder: "5",
     hint: "Re-sign with this many days left; must be below the validity.",
   },
-  {
-    key: "zsk_lifetime_days",
-    label: "ZSK Lifetime (days)",
-    placeholder: "0",
-    hint: "0 disables scheduled ZSK rollovers.",
-  },
 ] as const;
 
 type TimingKey = (typeof TIMING_FIELDS)[number]["key"];
@@ -57,7 +51,6 @@ export default function DnssecPolicyForm({
   const [timing, setTiming] = useState<Record<TimingKey, string>>({
     signature_validity_days: "",
     signature_refresh_days: "",
-    zsk_lifetime_days: "",
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -78,10 +71,6 @@ export default function DnssecPolicyForm({
         signature_refresh_days: toOptionalNumber(
           timing.signature_refresh_days,
           "Signature refresh",
-        ),
-        zsk_lifetime_days: toOptionalNumber(
-          timing.zsk_lifetime_days,
-          "ZSK lifetime",
         ),
       });
       onSuccess(policy);

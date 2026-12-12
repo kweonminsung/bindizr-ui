@@ -4,6 +4,7 @@ import { getZoneStatus } from "@/lib/api";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/datetime";
 import {
+  SECONDARY_STATUS_LABELS,
   SecondaryStatus,
   TransferLogResponse,
   ZoneStatusResponse,
@@ -22,14 +23,6 @@ const STATUS_STYLES: Record<SecondaryStatus, string> = {
   ahead: "bg-blue-100 text-blue-700",
   reachable: "bg-gray-100 text-gray-700",
   unreachable: "bg-red-100 text-red-700",
-};
-
-const STATUS_LABELS: Record<SecondaryStatus, string> = {
-  in_sync: "In sync",
-  lagging: "Lagging",
-  ahead: "Ahead",
-  reachable: "Reachable",
-  unreachable: "Unreachable",
 };
 
 export default function ZoneStatusPanel({
@@ -124,7 +117,7 @@ export default function ZoneStatusPanel({
                   STATUS_STYLES[secondary.status] ?? "bg-gray-100 text-gray-600"
                 }`}
               >
-                {STATUS_LABELS[secondary.status] ?? secondary.status}
+                {SECONDARY_STATUS_LABELS[secondary.status] ?? secondary.status}
               </span>
             </li>
           ))}

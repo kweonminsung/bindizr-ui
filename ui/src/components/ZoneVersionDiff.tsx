@@ -39,7 +39,7 @@ const CHANGE_SIGN_STYLES: Record<RecordDiffChange, string> = {
 const formatRdata = (values: RecordDiffValueResponse[], recordType: string) =>
   values.map((value) => formatRecordRdata(value, recordType)).join(", ");
 
-/** An RRset shares one TTL, so the first record stands for the whole side. */
+/** All records on each side share a TTL, available from the first record. */
 const sideTtl = (values: RecordDiffValueResponse[]) => values[0]?.ttl ?? null;
 
 export default function ZoneVersionDiff({

@@ -26,6 +26,15 @@ export const countActiveFilters = <T extends Record<keyof T, string>>(
   (Object.values(filters) as string[]).filter((value) => value.trim() !== "")
     .length;
 
+/** Return the canonical value of a case-insensitive list filter. */
+export function toFilterChoice<T extends string>(
+  choices: readonly T[],
+  input: string,
+): T | undefined {
+  const value = input.trim().toLowerCase();
+  return choices.find((choice) => choice === value);
+}
+
 /** Ignored while empty or half-typed; the fields these filter on are integers. */
 export const toFilterNumber = (value: string) => {
   const trimmed = value.trim();
@@ -47,3 +56,10 @@ export const toOptionalNumber = (value: string, fieldName = "Value") => {
 
   return parseFiniteNumber(trimmed, fieldName);
 };
+
+export function toCommaSeparatedList(value: string): string[] {
+  return value
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}

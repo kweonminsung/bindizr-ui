@@ -56,8 +56,8 @@ interface BindizrTokenProviderProps {
 export const BindizrTokenProvider: React.FC<BindizrTokenProviderProps> = ({
   children,
 }) => {
-  const { isAuthenticated, setupComplete, accountEnabled } = useAuth();
-  const canLookup = setupComplete && (!accountEnabled || isAuthenticated);
+  const { isAuthenticated, setupComplete, isEnabled } = useAuth();
+  const canLookup = setupComplete && (!isEnabled || isAuthenticated);
   const [self, setSelf] = useState<ApiTokenResponse | null>(null);
   /** Null when the lookup failed: everything is offered, the API decides. */
   const [permissions, setPermissions] = useState<PermissionsResponse | null>(

@@ -1,4 +1,6 @@
 import {
+  SyncLog,
+  SyncLogListQuery,
   AccessLogResponse,
   AccessLogListQuery,
   ActivityLog,
@@ -399,7 +401,6 @@ export async function getActivityLogPage(
   signal?: AbortSignal,
 ): Promise<ListResult<ActivityLog> & { operations: string[] }> {
   const params = pageParams({ ...queryParams, limit: queryParams.limit ?? 10 });
-  appendQueryParam(params, "entity", queryParams.entity?.trim());
   appendQueryParam(params, "operation", queryParams.operation?.trim());
   appendQueryParam(params, "result", queryParams.result);
   appendQueryParam(params, "name", queryParams.name?.trim());
@@ -745,17 +746,23 @@ export async function deleteRoleGrant(
 }
 
 /** Optional serial bumps can commit before the NOTIFY request completes. */
-export async function notifyZones(
-  zoneName?: string | null,
-  bumpSerial = false,
+export async function notify(
+  query: {
+    zone_name?: string;
+    secondary_name?: string;
+    bump_serial?: boolean;
+  } = {},
 ): Promise<string> {
-  const path = zoneName
-    ? `/zones/${encodeURIComponent(zoneName)}/notify`
-    : "/notify";
+  const params = new URLSearchParams();
+  appendQueryParam(params, "zone_name", query.zone_name);
+  appendQueryParam(params, "secondary_name", query.secondary_name);
+  appendQueryParam(params, "bump_serial", query.bump_serial);
   const response = await apiFetch(
-    `${path}?bump_serial=${bumpSerial}`,
-    "Failed to send DNS notify",
-    { method: "POST" },
+    withQuery("/notify", params),
+    "Failed to send NOTIFY",
+    {
+      method: "POST",
+    },
   );
   return (await response.json()).message as string;
 }
@@ -947,4 +954,23 @@ export async function deleteDnssecPolicy(name: string): Promise<string> {
     { method: "DELETE" },
   );
   return (await response.json()).message as string;
+}
+
+/** Read the SOA checks visible to the caller, newest first. */
+export async function getSyncLogPage(
+  query: SyncLogListQuery = {},
+  signal?: AbortSignal,
+): Promise<ListResult<SyncLog>> {
+  const params = pageParams({ ...query, limit: query.limit ?? 10 });
+  appendQueryParam(params, "zone_name", query.zone_name?.trim());
+  appendQueryParam(params, "secondary_name", query.secondary_name?.trim());
+  appendQueryParam(params, "status", query.status);
+  appendQueryParam(params, "since", query.since);
+  appendQueryParam(params, "until", query.until);
+  const response = await apiFetch(
+    withQuery("/logs/sync", params),
+    "Failed to fetch the sync log",
+    { signal },
+  );
+  return toListResult((await response.json()) as PaginatedResponse<SyncLog>);
 }

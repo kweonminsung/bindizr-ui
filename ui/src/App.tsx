@@ -20,6 +20,7 @@ import DnssecPoliciesPage from "@/pages/DnssecPoliciesPage";
 import DnssecZonesPage from "@/pages/DnssecZonesPage";
 import AccessLogPage from "@/pages/AccessLogPage";
 import ActivityLogPage from "@/pages/ActivityLogPage";
+import SyncLogPage from "@/pages/SyncLogPage";
 import TransferLogPage from "@/pages/TransferLogPage";
 import SetupPage from "@/pages/SetupPage";
 import SettingsPage from "@/pages/SettingsPage";
@@ -173,6 +174,14 @@ function App() {
                       element={
                         <RequireAction action="log:read">
                           <AccessLogPage />
+                        </RequireAction>
+                      }
+                    />
+                    <Route
+                      path="/logs/sync"
+                      element={
+                        <RequireAction action="log:read">
+                          <SyncLogPage />
                         </RequireAction>
                       }
                     />

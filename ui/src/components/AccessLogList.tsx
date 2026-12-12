@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { getAccessLogPage } from "@/lib/api";
 import { formatDateTime, toUtcDateRange } from "@/lib/datetime";
 import { getErrorMessage } from "@/lib/errors";
-import { countActiveFilters } from "@/lib/form";
+import { countActiveFilters, toFilterChoice } from "@/lib/form";
 import {
   getOrderFromSearchParams,
   getPageFromSearchParams,
@@ -19,7 +19,6 @@ import {
   AccessLogResponse,
   AccessLogListQuery,
   AccessResult,
-  AccessSource,
   ACCESS_LOG_SORT_FIELDS,
   AccessLogSortField,
   SortOrder,
@@ -102,12 +101,6 @@ const DEFAULT_SORT: AccessLogSortField = "requested_at";
 /** Newest first is the log's natural order, whatever the field. */
 const DEFAULT_ORDER: SortOrder = "desc";
 
-/** A select's value as the query takes it: one of `values`, or none. */
-const toChoice = <T extends string>(
-  values: readonly T[],
-  value: string,
-): T | undefined => (values.includes(value as T) ? (value as T) : undefined);
-
 export default function AccessLogList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [listing, setListing] = useState<{
@@ -128,8 +121,8 @@ export default function AccessLogList() {
   const activeFilterCount = countActiveFilters(filters);
   // Rows fetched for another request are never drawn under this one.
   const request = JSON.stringify({
-    source: toChoice<AccessSource>(ACCESS_SOURCES, filters.source),
-    result: toChoice<AccessResult>(ACCESS_RESULTS, filters.result),
+    source: toFilterChoice(ACCESS_SOURCES, filters.source),
+    result: toFilterChoice(ACCESS_RESULTS, filters.result),
     actor_name: filters.actor_name,
     client_ip: filters.client_ip,
     since: filters.since,

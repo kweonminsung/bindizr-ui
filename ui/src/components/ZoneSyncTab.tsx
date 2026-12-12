@@ -1,6 +1,7 @@
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import { useBindizrToken } from "@/contexts/BindizrTokenContext";
-import { getZone, notifyZones } from "@/lib/api";
+import { getZone, notify } from "@/lib/api";
 import { getErrorMessage } from "@/lib/errors";
 import { ZoneResponse } from "@/lib/types";
 import ZoneStatusPanel from "./ZoneStatusPanel";
@@ -26,7 +27,10 @@ export default function ZoneSyncTab({
   const handleNotify = async () => {
     setNotifying(true);
     try {
-      const message = await notifyZones(zone.name, bumpSerial);
+      const message = await notify({
+        zone_name: zone.name,
+        bump_serial: bumpSerial,
+      });
       toast.success(message);
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to send DNS NOTIFY"));
@@ -49,6 +53,15 @@ export default function ZoneSyncTab({
 
   return (
     <div className="space-y-6">
+      {allows("log:read") && (
+        <Link
+          className="text-sm text-(--primary) hover:underline"
+          to={`/logs/sync?zone_name=${encodeURIComponent(zone.name)}`}
+        >
+          View sync log
+        </Link>
+      )}
+
       {allows("zone:read", zone.name) && (
         <ZoneStatusPanel zoneName={zone.name} refreshToken={statusToken} />
       )}

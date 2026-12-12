@@ -140,6 +140,13 @@ export default function SecondaryDetails({
                 >
                   transfer log
                 </Link>
+                {" and its synchronization incidents are in the "}
+                <Link
+                  to={`/logs/sync?secondary_name=${encodeURIComponent(secondary.name)}`}
+                  className="text-(--primary) hover:underline"
+                >
+                  sync log
+                </Link>
                 .
               </p>
             )}

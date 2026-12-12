@@ -7,8 +7,7 @@ interface MiddlewareProps {
 }
 
 const Middleware: React.FC<MiddlewareProps> = ({ children }) => {
-  const { isAuthenticated, isLoading, setupComplete, accountEnabled } =
-    useAuth();
+  const { isAuthenticated, isLoading, setupComplete, isEnabled } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -27,7 +26,7 @@ const Middleware: React.FC<MiddlewareProps> = ({ children }) => {
     return <Navigate to="/" replace />;
   }
 
-  if (accountEnabled && !isAuthenticated) {
+  if (isEnabled && !isAuthenticated) {
     if (location.pathname !== "/login") {
       return <Navigate to="/login" replace />;
     }

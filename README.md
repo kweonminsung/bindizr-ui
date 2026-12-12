@@ -4,11 +4,11 @@
     <a href="https://github.com/kweonminsung/bindizr-ui/actions/workflows/ci.yml">
         <img src="https://github.com/kweonminsung/bindizr-ui/actions/workflows/ci.yml/badge.svg" />
     </a>
-    <a href="https://github.com/netbirdio/netbird/blob/main/LICENSE">
+    <a href="LICENSE">
         <img src="https://img.shields.io/badge/license-Apache 2.0-blue" />
     </a>
     <a href="https://github.com/kweonminsung/bindizr/releases/tag/v0.2.1">
-        <img src="https://img.shields.io/badge/Compatible-0.2.1-success" />
+        <img src="https://img.shields.io/badge/Release%20pairing-0.2.1-success" />
     </a>
 </p>
 
@@ -89,7 +89,9 @@ Generate or import TSIG keys for dynamic updates and zone transfers. Existing ke
 
 ## Logs
 
-Three logs, each under Logs in the sidebar. The activity log covers management operations and committed DNS changes. Filter it by operation, result, target, or date. DNS data edits also appear in the zone's version history. The access log shows management requests and nsupdates by actor, client IP, and result. The transfer log shows zone transfer attempts by secondary, client IP, zone, and result. Reading these logs requires `log:read`.
+The **Logs** menu groups activity, access, transfer, and synchronization records. Activity records management operations and committed changes. Access records requests and nsupdates, transfer records zone transfer attempts, and synchronization records every scheduled SOA check, including healthy responses and incident recovery. Reading the logs requires `log:read`.
+
+<img src="public/screenshots/activity-log.png" alt="Activity log with operation, result, and date filters" width="1000" />
 
 Zone and log date filters include both selected UTC days. The latest supported end date is December 30, 9999, because the API uses the following midnight as its upper bound.
 
@@ -107,7 +109,7 @@ docker compose up -d
 
 Then open <http://localhost:9000>.
 
-Run Bindizr 0.2.1 separately. In the setup screen, enter its URL as reachable from the UI server, provide an API token if required, and test the connection. The token's role determines the available pages and actions; an optional UI admin account protects access to this UI instance.
+The published UI image above pairs with Bindizr 0.2.1. Builds from this checkout require the Bindizr API with unified `POST /notify`, per-check `GET /logs/sync` responses, and parent nameserver settings on zones. In the setup screen, enter its URL as reachable from the UI server, provide an API token if required, and test the connection. The token's role determines the available pages and actions; an optional UI admin account protects access to this UI instance.
 
 A `v*` tag, or the Manual Release workflow, builds and pushes the amd64 and
 arm64 image; the Publish Image workflow pushes it under a tag you enter. To
