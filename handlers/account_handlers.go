@@ -51,11 +51,13 @@ func handlePostAccount(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Failed to hash password", http.StatusInternalServerError)
 			return
 		}
-		db.SetSetting("username", payload.Username)
-		db.SetSetting("password", string(hashedPassword))
-	} else {
-		db.DeleteSetting("username")
-		db.DeleteSetting("password")
+		if err := db.SaveAccount(r.Context(), payload.Username, string(hashedPassword)); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	} else if err := db.DeleteAccount(r.Context()); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -74,15 +76,18 @@ func handlePatchAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	db.SetSetting("username", payload.NewUsername)
-
+	var passwordHash string
 	if payload.NewPassword != "" {
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(payload.NewPassword), 10)
 		if err != nil {
 			http.Error(w, "Failed to hash password", http.StatusInternalServerError)
 			return
 		}
-		db.SetSetting("password", string(hashedPassword))
+		passwordHash = string(hashedPassword)
+	}
+	if err := db.SaveAccount(r.Context(), payload.NewUsername, passwordHash); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
