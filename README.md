@@ -7,8 +7,8 @@
     <a href="LICENSE">
         <img src="https://img.shields.io/badge/license-Apache 2.0-blue" />
     </a>
-    <a href="https://github.com/kweonminsung/bindizr/releases/tag/v0.2.1">
-        <img src="https://img.shields.io/badge/Release%20pairing-0.2.1-success" />
+    <a href="https://github.com/kweonminsung/bindizr/releases/tag/v0.3.0">
+        <img src="https://img.shields.io/badge/Release%20pairing-0.3.0-success" />
     </a>
 </p>
 
@@ -98,7 +98,7 @@ Zone and log date filters include both selected UTC days. The latest supported e
 ## Run with Docker
 
 ```bash
-docker run -d --name bindizr-ui -p 9000:9000 kweonminsung/bindizr-ui:0.2.1
+docker run -d --name bindizr-ui -p 9000:9000 kweonminsung/bindizr-ui:0.3.0
 ```
 
 Or with Docker Compose:
@@ -109,7 +109,7 @@ docker compose up -d
 
 Then open <http://localhost:9000>.
 
-The published UI image above pairs with Bindizr 0.2.1. Builds from this checkout require the Bindizr API with unified `POST /notify`, per-check `GET /logs/sync` responses, and parent nameserver settings on zones. In the setup screen, enter its URL as reachable from the UI server, provide an API token if required, and test the connection. The token's role determines the available pages and actions; an optional UI admin account protects access to this UI instance.
+Bindizr UI 0.3.0 pairs with Bindizr 0.3.0 and uses unified `POST /notify`, per-check `GET /logs/sync` responses, and parent nameserver settings on zones. In the setup screen, enter its URL as reachable from the UI server, provide an API token if required, and test the connection. The token's role determines the available pages and actions; an optional UI admin account protects access to this UI instance.
 
 A `v*` tag, or the Manual Release workflow, builds and pushes the amd64 and
 arm64 image; the Publish Image workflow pushes it under a tag you enter. To
@@ -125,7 +125,7 @@ Local frontend builds use `ui/package.json` unless `APP_VERSION` is set.
 
 ### Updating Bindizr UI
 
-Pair Bindizr UI 0.2.1 with Bindizr 0.2.1. See the [Bindizr release notes](https://kweonminsung.github.io/bindizr/changelog/0.2.1/) for the Bindizr clean-install steps.
+Pair Bindizr UI 0.3.0 with Bindizr 0.3.0. See the [Bindizr release notes](https://kweonminsung.github.io/bindizr/changelog/0.3.0/) for the Bindizr clean-install steps.
 
 Keep the UI's `/app/database.db` when replacing its container to retain settings and credentials. Reuse the existing persistent mount or stop the old container and copy the database out before removing it. Update the UI's configured API token after creating credentials in the new Bindizr instance.
 

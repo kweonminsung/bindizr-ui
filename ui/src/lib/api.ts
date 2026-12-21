@@ -1,4 +1,4 @@
-import {
+import type {
   SyncLog,
   SyncLogListQuery,
   AccessLogResponse,
@@ -31,6 +31,7 @@ import {
   Record,
   RecordListQuery,
   WriteRecordResponse,
+  WrittenRecord,
   StoredZoneResponse,
   RoleResponse,
   RoleGrantResponse,
@@ -57,9 +58,9 @@ import {
   ZoneVersionResponse,
   ZoneVersionListQuery,
   WriteZoneResponse,
-} from "./types";
-import { ApiError, readResponseError } from "./errors";
-import { getLocalApiHeaders } from "./localApi";
+} from "./types.ts";
+import { ApiError, readResponseError } from "./errors.ts";
+import { getLocalApiHeaders } from "./localApi.ts";
 
 const API_BASE_URL = "/api/bindizr/proxy";
 
@@ -229,7 +230,10 @@ export async function getRecordsPage(
   queryParams: Omit<RecordListQuery, "include_dnssec"> = {},
 ): Promise<ListResult<Record>> {
   const response = await apiFetch(
-    withQuery("/records", recordListParams(queryParams)),
+    withQuery(
+      "/records",
+      recordListParams({ ...queryParams, include_dnssec: false }),
+    ),
     "Failed to fetch records",
   );
   return toListResult((await response.json()) as PaginatedResponse<Record>);
@@ -271,13 +275,12 @@ export async function createZone(
 
 export async function createRecord(
   record: CreateRecordRequest,
-): Promise<Record> {
+): Promise<WrittenRecord> {
   const response = await apiFetch(`/records`, "Failed to create record", {
     method: "POST",
     body: JSON.stringify(record),
   });
-  // An applied write carries the id only a dry run would have left out.
-  return ((await response.json()) as WriteRecordResponse).record as Record;
+  return ((await response.json()) as WriteRecordResponse).record;
 }
 
 export async function updateZone(
@@ -315,12 +318,12 @@ export async function deleteZone(
 export async function updateRecord(
   id: number,
   record: UpdateRecordRequest,
-): Promise<Record> {
+): Promise<WrittenRecord> {
   const response = await apiFetch(`/records/${id}`, "Failed to update record", {
     method: "PUT",
     body: JSON.stringify(record),
   });
-  return ((await response.json()) as WriteRecordResponse).record as Record;
+  return ((await response.json()) as WriteRecordResponse).record;
 }
 
 export async function deleteRecord(id: number): Promise<DeleteRecordsResponse> {
