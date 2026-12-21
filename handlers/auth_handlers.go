@@ -114,9 +114,14 @@ func AuthMeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	username, ok := claims["name"].(string)
-	if !ok {
+	if _, ok := claims["name"].(string); !ok {
 		http.Error(w, "Invalid token claims", http.StatusUnauthorized)
+		return
+	}
+
+	username, err := db.GetSetting("username")
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 

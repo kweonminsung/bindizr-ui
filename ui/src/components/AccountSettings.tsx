@@ -1,3 +1,4 @@
+import { readResponseError } from "@/lib/errors";
 import { useState, useEffect } from "react";
 import Modal from "./Modal";
 import { useAuth } from "@/contexts/AuthContext";
@@ -76,7 +77,9 @@ export default function AccountSettings() {
           newPassword: newPassword || undefined,
         }),
       });
-      const data = await res.json();
+      const data = res.ok
+        ? await res.json()
+        : await readResponseError(res, "Failed to update account.");
       toast.show(res.ok ? "success" : "error", data.message);
       if (res.ok) {
         setNewPassword("");
@@ -102,7 +105,9 @@ export default function AccountSettings() {
           headers: getLocalApiHeaders(),
           body: JSON.stringify({ isEnabled: false }),
         });
-        const data = await res.json();
+        const data = res.ok
+          ? await res.json()
+          : await readResponseError(res, "Failed to disable account.");
         toast.show(res.ok ? "success" : "error", data.message);
         if (res.ok) {
           setIsAccountEnabled(false);
@@ -138,7 +143,9 @@ export default function AccountSettings() {
           password: newAccountPassword,
         }),
       });
-      const data = await res.json();
+      const data = res.ok
+        ? await res.json()
+        : await readResponseError(res, "Failed to enable account.");
       toast.show(res.ok ? "success" : "error", data.message);
       if (res.ok) {
         setIsAccountEnabled(true);

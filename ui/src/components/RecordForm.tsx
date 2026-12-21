@@ -151,7 +151,10 @@ export default function RecordForm({
         ? await updateRecord(record.id, payload)
         : await createRecord({ ...payload, zone_name: selectedZoneName });
 
-      onSuccess(savedRecord);
+      if (savedRecord.id == null) {
+        throw new Error("The record was not saved.");
+      }
+      onSuccess({ ...savedRecord, id: savedRecord.id });
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to save record"));
     }

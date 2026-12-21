@@ -1,4 +1,4 @@
-import { ErrorCode } from "./types";
+import type { ErrorCode } from "./types.ts";
 
 export class ApiError extends Error {
   status: number;
